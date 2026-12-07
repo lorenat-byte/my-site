@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ComingSoon } from "@/components/ComingSoon";
-import type { Outcome } from "@/lib/capstone-helpers";
+import type { CapstoneProbe, DagNode, Outcome } from "@/lib/capstone-helpers";
 import { simulateAll } from "@/lib/capstone-simulate";
 import { loadLatest } from "@/lib/capstone-store";
 
@@ -62,44 +62,70 @@ export default async function CapstonePage() {
         Lane 5 · live decision service
       </p>
       <h1 className="mt-3 text-4xl font-bold">Recommendation</h1>
-      {/* TODO(yours): the recommendation, as a sentence the reader could act on. */}
-      <SentenceSlot attr="recommendation" />
+      <p data-capstone="recommendation" className="mt-4 max-w-prose">
+        I think Patrick should work at Shop 2 because it is expected to fix 5,036 cars during the
+        quarter. It also only has a 3.8% chance of falling short of the goal, which makes it the
+        safer choice.
+      </p>
+
+      <table className="mt-4 text-sm text-muted">
+        <tbody>
+          <tr>
+            <th scope="row" className="py-0.5 pr-6 text-left font-normal">
+              Action
+            </th>
+            <td data-capstone="action" className="py-0.5 font-medium text-ink">
+              {answer.action}
+            </td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-0.5 pr-6 text-left font-normal">
+              Typical result
+            </th>
+            <td data-capstone="typical-result" className="py-0.5 tabular-nums font-medium text-ink">
+              {whole(answer.outcomes[answer.action].typical)}
+            </td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-0.5 pr-6 text-left font-normal">
+              Chance of falling short
+            </th>
+            <td data-capstone="chance-short" className="py-0.5 tabular-nums font-medium text-ink">
+              {Math.round(answer.outcomes[answer.action].chanceShort * 100)} in 100
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       <p className="mt-8 text-3xl font-bold tracking-tight">{chosen.label}</p>
       <dl className="mt-4 grid gap-3 sm:grid-cols-2">
         <Stat label="Reader" value={reader} />
         <Stat label="Shop" value={chosen.label} />
-        <Stat label="Action" attr="action" value={answer.action} />
+        <Stat label="Action" value={answer.action} />
         <Stat
           label={periodName.charAt(0).toUpperCase() + periodName.slice(1)}
           value={whole(periodLength)}
           detail={periodUnit}
         />
-        <Stat
-          label="Typical result"
-          attr="typical-result"
-          value={whole(chosenOutcome.typical)}
-          detail={unit}
-        />
+        <Stat label="Typical result" value={whole(chosenOutcome.typical)} detail={unit} />
         <Stat
           label="Likely range"
           value={`${whole(chosenOutcome.low)} to ${whole(chosenOutcome.high)}`}
           detail={unit}
         />
-        <Stat
-          label="Chance of falling short"
-          attr="chance-short"
-          value={percent(chosenOutcome.chanceShort)}
-        />
+        <Stat label="Chance of falling short" value={percent(chosenOutcome.chanceShort)} />
         <Stat label="Allowed chance" value={percent(maxChance)} />
         <Stat label="At least" value={whole(atLeast)} detail={unit} />
         <Stat label="Runs" value={whole(runs)} />
       </dl>
 
       <section className="mt-12">
-        <h2 className="text-2xl font-bold">Why not the other shop</h2>
-        {/* TODO(yours): why the other shop is not the one to work at. */}
-        <SentenceSlot />
+        <h2 className="text-2xl font-bold">Why not Shop 1</h2>
+        <p className="mt-4 max-w-prose">
+          Shop 1 has a higher average of 5,112 cars compared to Shop 2&apos;s 5,036. However, Shop 1
+          has a 15.6% chance of falling short, which is higher than the 10% allowed. Even though
+          Shop 1 could fix more cars, Shop 2 is less risky.
+        </p>
 
         {histogram ? (
           <figure
@@ -134,9 +160,13 @@ export default async function CapstonePage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-2xl font-bold">How sure {reader} can be</h2>
-        {/* TODO(yours): how sure the reader can be. The sentence needs at least one number. */}
-        <SentenceSlot attr="uncertainty" />
+        <h2 className="text-2xl font-bold">How sure we are</h2>
+        <p data-capstone="uncertainty" className="mt-4 max-w-prose">
+          Patrick can expect Shop 2 to fix around 4,863 to 5,209 cars this quarter. Shop 1 has a
+          wider range of 4,689 to 5,530 cars, which makes its results less predictable. Shop 2 does
+          better than Shop 1 about 40 out of 100 times. Shop 1&apos;s results with Patrick are also
+          based on only 3 days of information, so more data would help make a better comparison.
+        </p>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2">
           <Stat
             label="Ahead of the other shop"
@@ -153,34 +183,36 @@ export default async function CapstonePage() {
       </section>
 
       <section className="mt-12">
+        <h2 className="text-2xl font-bold">What would change this</h2>
+        <p className="mt-4 max-w-prose">
+          I might change my recommendation if we had more data showing that Patrick does better at
+          Shop 1. I would also reconsider if Shop 1&apos;s chances of falling short went down to 10%
+          or less.
+        </p>
+      </section>
+
+      <section className="mt-12">
         <h2 className="text-2xl font-bold">Where the numbers come from</h2>
-        {/* TODO(yours): where the history and the recipe come from. */}
-        <SentenceSlot />
 
         <h3 className="mt-8 text-xl font-bold">Past days</h3>
-        {/* History chart — next request. */}
-        <div className="mt-3 rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
-          TODO: history chart
-        </div>
+        <figure
+          data-capstone="all-data-chart"
+          data-points={probe.history.length}
+          className="mt-3 rounded-lg border border-line bg-surface p-3"
+        >
+          <HistoryChart history={probe.history} />
+        </figure>
 
         <h3 className="mt-8 text-xl font-bold">The recipe</h3>
-        {/* Recipe drawing and the numbered list of plain sentences — next request. */}
-        <div className="mt-3 rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
-          TODO: recipe
-        </div>
+        <figure
+          data-capstone="dag"
+          data-nodes={probe.dag.nodes.length}
+          className="mt-3 rounded-lg border border-line bg-surface p-3"
+        >
+          <RecipeDiagram probe={probe} />
+        </figure>
       </section>
     </main>
-  );
-}
-
-function SentenceSlot({ attr }: { attr?: string }) {
-  return (
-    <p
-      {...(attr ? { "data-capstone": attr } : {})}
-      className="mt-4 max-w-prose rounded-lg border border-dashed border-line bg-surface px-4 py-3 text-sm text-muted"
-    >
-      TODO(yours): write this sentence.
-    </p>
   );
 }
 
@@ -248,6 +280,363 @@ function ShopNumbers({
         </div>
       </dl>
     </div>
+  );
+}
+
+function shopNumber(node: DagNode): number {
+  if (node.option) {
+    const fromOption = /(\d+)/.exec(node.option);
+    if (fromOption) return Number(fromOption[1]);
+  }
+  const fromPlain = /Shop\s+(\d+)/.exec(node.plain);
+  if (!fromPlain) throw new Error("a recipe box does not name a shop");
+  return Number(fromPlain[1]);
+}
+
+function patrickIsThere(plain: string): boolean {
+  if (/without Patrick/i.test(plain)) return false;
+  if (/with Patrick/i.test(plain)) return true;
+  throw new Error("a recipe box does not say whether Patrick is there");
+}
+
+function recipeKind(node: DagNode): "average" | "daily" | "total" {
+  if (node.repeat === "result") return "total";
+  if (node.repeat === "daily" || node.repeat === "weekly") return "daily";
+  return "average";
+}
+
+function incoming(probe: CapstoneProbe, id: string): DagNode[] {
+  const byId = new Map(probe.dag.nodes.map((node) => [node.id, node]));
+  return probe.dag.edges
+    .filter(([, to]) => to === id)
+    .map(([from]) => {
+      const node = byId.get(from);
+      if (!node) throw new Error("a recipe arrow points at a missing box");
+      return node;
+    });
+}
+
+type RecipeBox = {
+  n: number;
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  lines: string[];
+  sentence: string;
+};
+
+function layoutRecipe(probe: CapstoneProbe): { boxes: RecipeBox[]; arrows: [string, string][] } {
+  const period = String(probe.scenario.params.periodName);
+  const periodLength = Number(probe.scenario.params.periodLength);
+  const labelFor = (shop: number) =>
+    probe.candidates.find((c) => c.id === `shop-${shop}`)?.label ?? `Shop ${shop}`;
+
+  const totals = probe.dag.nodes
+    .filter((node) => recipeKind(node) === "total")
+    .sort((a, b) => shopNumber(a) - shopNumber(b));
+  const middle = totals.flatMap((total) =>
+    incoming(probe, total.id).sort((a, b) => shopNumber(a) - shopNumber(b)),
+  );
+  const top = middle.map((daily) => {
+    const averages = incoming(probe, daily.id).filter((node) => recipeKind(node) === "average");
+    if (averages.length !== 1) throw new Error("each daily box needs one average above it");
+    return averages[0];
+  });
+  const ordered = [...top, ...middle, ...totals];
+  if (ordered.length !== probe.dag.nodes.length) {
+    throw new Error("the recipe diagram did not place every box");
+  }
+
+  const W = 360;
+  const boxW = 80;
+  const boxH = 74;
+  const gap = (W - boxW * 4) / 5;
+  const colX = (i: number) => gap + i * (boxW + gap);
+  const topY = 4;
+  const midY = topY + boxH + 32;
+  const botY = midY + boxH + 40;
+  const botW = boxW * 2 + gap - 12;
+
+  const sentences = (node: DagNode): string => {
+    const shop = labelFor(shopNumber(node));
+    if (recipeKind(node) === "average") {
+      const who = patrickIsThere(node.plain) ? "with Patrick" : "without Patrick";
+      return `${shop}'s uncertain average of cars per day ${who} rests on ${node.basedOn} past days and stands for the whole ${period}.`;
+    }
+    if (recipeKind(node) === "daily") {
+      const who = patrickIsThere(node.plain) ? "when Patrick is there" : "when Patrick is not there";
+      return `On the days of the ${period}, this is how many cars ${shop} fixes ${who}.`;
+    }
+    return `This total is the cars both shops fix over the ${periodLength} days of the ${period} if Patrick works at ${shop}.`;
+  };
+
+  const linesFor = (node: DagNode): string[] => {
+    const shop = labelFor(shopNumber(node));
+    if (recipeKind(node) === "total") return ["total at", shop];
+    if (recipeKind(node) === "average") {
+      return [shop, "average", patrickIsThere(node.plain) ? "with him" : "without him"];
+    }
+    const there = patrickIsThere(node.plain);
+    const who = there ? (shopNumber(node) === 1 ? "with Patrick" : "with him") : "without him";
+    return [shop, who];
+  };
+
+  const place = (node: DagNode, n: number, x: number, y: number, w: number): RecipeBox => ({
+    n,
+    id: node.id,
+    x,
+    y,
+    w,
+    h: boxH,
+    lines: linesFor(node),
+    sentence: sentences(node),
+  });
+
+  const boxes: RecipeBox[] = [
+    ...top.map((node, i) => place(node, i + 1, colX(i), topY, boxW)),
+    ...middle.map((node, i) => place(node, i + 5, colX(i), midY, boxW)),
+    ...totals.map((node, i) =>
+      place(node, i + 9, colX(i * 2) + (boxW * 2 + gap - botW) / 2, botY, botW),
+    ),
+  ];
+
+  return { boxes, arrows: probe.dag.edges };
+}
+
+function RecipeDiagram({ probe }: { probe: CapstoneProbe }) {
+  const { boxes, arrows } = layoutRecipe(probe);
+  const byId = new Map(boxes.map((box) => [box.id, box]));
+  const width = 360;
+  const height = Math.max(...boxes.map((box) => box.y + box.h)) + 6;
+
+  return (
+    <>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        width="100%"
+        role="img"
+        aria-label="Recipe of the quarter: ten boxes, with arrows from each average down to the day beneath it, and from those days to the two totals."
+        className="block h-auto text-ink"
+        style={{ fontFamily: "inherit" }}
+      >
+        <defs>
+          <marker
+            id="recipe-arrow"
+            viewBox="0 0 10 10"
+            markerWidth="7"
+            markerHeight="7"
+            refX="9"
+            refY="5"
+            orient="auto"
+          >
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--ink)" />
+          </marker>
+        </defs>
+        {arrows.map(([from, to]) => {
+          const source = byId.get(from);
+          const target = byId.get(to);
+          if (!source || !target) throw new Error("a recipe arrow is missing a box");
+          const x1 = source.x + source.w / 2;
+          const y1 = source.y + source.h;
+          const sameColumn = Math.abs(source.x - target.x) < 1 && source.w === target.w;
+          const x2 = sameColumn ? x1 : target.x + (x1 < target.x + target.w / 2 ? target.w * 0.32 : target.w * 0.68);
+          const y2 = target.y - 1;
+          return (
+            <line
+              key={`${from}-${to}`}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke="var(--ink)"
+              strokeWidth={1.25}
+              markerEnd="url(#recipe-arrow)"
+            />
+          );
+        })}
+        {boxes.map((box) => {
+          const textTop = box.y + (box.lines.length === 3 ? 16 : 22);
+          return (
+            <g key={box.n}>
+              <rect
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                rx={8}
+                fill="var(--paper)"
+                stroke="var(--line)"
+              />
+              <text
+                x={box.x + box.w / 2}
+                y={textTop}
+                textAnchor="middle"
+                fontSize={13}
+                fontWeight={700}
+                fill="var(--accent)"
+              >
+                {box.n}
+              </text>
+              {box.lines.map((line, i) => (
+                <text
+                  key={line}
+                  x={box.x + box.w / 2}
+                  y={textTop + 16 + i * 14}
+                  textAnchor="middle"
+                  fontSize={10}
+                  fill="currentColor"
+                >
+                  {line}
+                </text>
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">
+        {boxes.map((box) => (
+          <li key={box.n}>{box.sentence}</li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+const HISTORY_GROUPS = [
+  { shop: 1, patrick: 1, lines: ["Shop 1", "with Patrick"] },
+  { shop: 1, patrick: 0, lines: ["Shop 1", "without him"] },
+  { shop: 2, patrick: 1, lines: ["Shop 2", "with him"] },
+  { shop: 2, patrick: 0, lines: ["Shop 2", "without him"] },
+] as const;
+
+function HistoryChart({ history }: { history: Array<Record<string, number | string>> }) {
+  const W = 360;
+  const H = 292;
+  const m = { l: 34, r: 8, t: 28, b: 48 };
+  const plotW = W - m.l - m.r;
+  const plotH = H - m.t - m.b;
+  const yLo = 20;
+  const yHi = 60;
+  const lane = plotW / HISTORY_GROUPS.length;
+  const yAt = (cars: number) => m.t + ((yHi - cars) / (yHi - yLo)) * plotH;
+  const ticks = [20, 30, 40, 50, 60];
+
+  const perGroup: number[][] = HISTORY_GROUPS.map(() => []);
+  for (const row of history) {
+    const gi = HISTORY_GROUPS.findIndex(
+      (g) => g.shop === Number(row.shop) && g.patrick === Number(row.patrick),
+    );
+    if (gi < 0) {
+      throw new Error("a history row does not belong to Shop 1 or Shop 2");
+    }
+    perGroup[gi].push(Number(row.cars));
+  }
+
+  const dots = perGroup.flatMap((carsList, gi) => {
+    const totals = new Map<number, number>();
+    for (const cars of carsList) totals.set(cars, (totals.get(cars) ?? 0) + 1);
+    const seen = new Map<number, number>();
+    const center = m.l + (gi + 0.5) * lane;
+    const maxSpread = lane * 0.72;
+    return carsList.map((cars, i) => {
+      const n = totals.get(cars) ?? 1;
+      const slot = seen.get(cars) ?? 0;
+      seen.set(cars, slot + 1);
+      const gap = 7;
+      const raw = (n - 1) * gap;
+      const step = n > 1 && raw > maxSpread ? maxSpread / (n - 1) : gap;
+      return {
+        key: `${gi}-${i}`,
+        x: center + (slot - (n - 1) / 2) * step,
+        y: yAt(cars),
+        withPatrick: HISTORY_GROUPS[gi].patrick === 1,
+      };
+    });
+  });
+
+  return (
+    <>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        role="img"
+        aria-label="Cars fixed each past day. One dot is one day at one shop."
+        className="block h-auto text-ink"
+        style={{ fontFamily: "inherit" }}
+      >
+        <text x={m.l} y={16} fontSize={12} fill="currentColor">
+          cars fixed per day
+        </text>
+        {ticks.map((tick) => (
+          <g key={tick}>
+            <line
+              x1={m.l}
+              x2={W - m.r}
+              y1={yAt(tick)}
+              y2={yAt(tick)}
+              stroke="var(--line)"
+            />
+            <text
+              x={m.l - 6}
+              y={yAt(tick) + 4}
+              textAnchor="end"
+              fontSize={11}
+              fill="currentColor"
+              opacity={0.7}
+            >
+              {tick}
+            </text>
+          </g>
+        ))}
+        {dots.map((dot) => (
+          <circle
+            key={dot.key}
+            cx={dot.x}
+            cy={dot.y}
+            r={3}
+            fill={dot.withPatrick ? "var(--accent)" : "var(--ink)"}
+            fillOpacity={dot.withPatrick ? 0.95 : 0.45}
+            stroke="var(--surface)"
+            strokeWidth={1}
+          />
+        ))}
+        {HISTORY_GROUPS.map((g, gi) => {
+          const x = m.l + (gi + 0.5) * lane;
+          return (
+            <g key={g.lines.join("-")}>
+              <text
+                x={x}
+                y={m.t + plotH + 18}
+                textAnchor="middle"
+                fontSize={11}
+                fontWeight={600}
+                fill={g.patrick === 1 ? "var(--accent)" : "currentColor"}
+              >
+                {g.lines[0]}
+              </text>
+              <text
+                x={x}
+                y={m.t + plotH + 32}
+                textAnchor="middle"
+                fontSize={11}
+                fill={g.patrick === 1 ? "var(--accent)" : "currentColor"}
+              >
+                {g.lines[1]}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className="mt-3 text-sm text-muted">
+        Each dot is one day at one shop.{" "}
+        {HISTORY_GROUPS.map((g, i) => `${g.lines[0]} ${g.lines[1]}: ${perGroup[i].length}`).join(
+          ". ",
+        )}
+        .
+      </figcaption>
+    </>
   );
 }
 
